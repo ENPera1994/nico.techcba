@@ -409,7 +409,7 @@ El cliente debe dejar los datos de desbloqueo. Sin ellos, se procede a reparar s
 En caso de revisión en garantía, no debe haber señales de mal uso: golpes, humedad, rayaduras, etc.
 El equipo puede no quedar como de fábrica tras la reparación. Puede haber pérdida de calidad (ej. cámara frontal).
 Se intentará respetar el color original. Si no hay stock, se cambia sin previo aviso.
-Tras 25 días sin retiro, se aplicará un recargo del 15% por aumento de costos.
+Tras 15 días sin retiro, se aplicará un recargo del 15% por aumento de costos.
 El cliente firma y acepta estas condiciones en total conformidad.`;
 
 function imprimirOrden(id) {
