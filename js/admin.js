@@ -403,8 +403,8 @@ function exportarCSV() {
 }
 
 // ── COMPROBANTE IMPRIMIBLE DE ORDEN ──
-const TERMINOS_CONDICIONES = `Garantía de reparación: 15 días. La empresa no se responsabiliza por pérdida de datos. Equipos mojados: SIN GARANTÍA.
-Plazo de retiro: 35 días. Pasado ese plazo, la empresa puede disponer del equipo.
+const TERMINOS_CONDICIONES = `Garantía de reparación: 30 días. La empresa no se responsabiliza por pérdida de datos. Equipos mojados: SIN GARANTÍA.
+Plazo de retiro: 40 días. Pasado ese plazo, la empresa puede disponer del equipo.
 El cliente debe dejar los datos de desbloqueo. Sin ellos, se procede a reparar sin pruebas, sin derecho a reclamos.
 En caso de revisión en garantía, no debe haber señales de mal uso: golpes, humedad, rayaduras, etc.
 El equipo puede no quedar como de fábrica tras la reparación. Puede haber pérdida de calidad (ej. cámara frontal).
@@ -419,7 +419,8 @@ function imprimirOrden(id) {
   const numeroFormateado = formatNumber(o.numero);
 
   // Link directo a la orden (para el QR): misma carpeta que admin.html, apuntando a index.html
-  const baseUrl = window.location.origin + window.location.pathname.replace(/admin\.html$/, '');
+  // Contempla que GitHub Pages sirve la página como "/admin" (sin extensión) además de "/admin.html"
+  const baseUrl = window.location.origin + window.location.pathname.replace(/admin(\.html)?$/, '');
   const urlSeguimiento = `${baseUrl}?orden=${padId(o.numero)}#seguimiento`;
   const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=8&data=${encodeURIComponent(urlSeguimiento)}`;
 
@@ -459,7 +460,15 @@ function imprimirOrden(id) {
   document.getElementById('printArea').innerHTML = unaCopia + unaCopia;
 
   document.body.classList.add('printing-order');
+
+  // El navegador usa el título de la página como nombre sugerido al
+  // guardar como PDF, y lo muestra arriba a la izquierda al imprimir.
+  // Lo cambiamos acá y lo devolvemos a la normalidad después.
+  const tituloOriginal = document.title;
+  const nombreSanitizado = (o.nombre || 'Cliente').replace(/[\\/:*?"<>|]/g, '-');
+  document.title = `Orden ${numeroFormateado} - ${nombreSanitizado}`;
   window.print();
+  document.title = tituloOriginal;
 }
 
 window.addEventListener('afterprint', () => {
