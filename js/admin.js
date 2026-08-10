@@ -403,13 +403,13 @@ function exportarCSV() {
 }
 
 // ── COMPROBANTE IMPRIMIBLE DE ORDEN ──
-const TERMINOS_CONDICIONES = `Garantía de reparación: 15 días. La empresa no se responsabiliza por pérdida de datos. Equipos mojados: SIN GARANTÍA.
-Plazo de retiro: 35 días. Pasado ese plazo, la empresa puede disponer del equipo.
+const TERMINOS_CONDICIONES = `Garantía de reparación: 30 días. La empresa no se responsabiliza por pérdida de datos. Equipos mojados: SIN GARANTÍA.
+Plazo de retiro: 40 días. Pasado ese plazo, la empresa puede disponer del equipo.
 El cliente debe dejar los datos de desbloqueo. Sin ellos, se procede a reparar sin pruebas, sin derecho a reclamos.
 En caso de revisión en garantía, no debe haber señales de mal uso: golpes, humedad, rayaduras, etc.
 El equipo puede no quedar como de fábrica tras la reparación. Puede haber pérdida de calidad (ej. cámara frontal).
 Se intentará respetar el color original. Si no hay stock, se cambia sin previo aviso.
-Tras 15 días sin retiro, se aplicará un recargo del 15% por aumento de costos.
+Tras 15 días sin retiro, se aplicará un recargo del 10% por aumento de costos.
 El cliente firma y acepta estas condiciones en total conformidad.`;
 
 function imprimirOrden(id) {
@@ -422,7 +422,18 @@ function imprimirOrden(id) {
   // Contempla que GitHub Pages sirve la página como "/admin" (sin extensión) además de "/admin.html"
   const baseUrl = window.location.origin + window.location.pathname.replace(/admin(\.html)?$/, '');
   const urlSeguimiento = `${baseUrl}?orden=${padId(o.numero)}#seguimiento`;
-  const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=8&data=${encodeURIComponent(urlSeguimiento)}`;
+
+  // QR generado localmente (sin pedirlo a ningún servicio externo), para que
+  // nunca dependa de la conexión a internet ni de que un bloqueador lo frene.
+  let qrHTML = '<p style="font-size:0.7rem;">(No se pudo generar el QR)</p>';
+  try {
+    const qr = qrcode(0, 'M');
+    qr.addData(urlSeguimiento);
+    qr.make();
+    qrHTML = qr.createImgTag(5, 8);
+  } catch (e) {
+    console.error('Error generando el QR:', e);
+  }
 
   const accesoriosTxt = (o.accesorios && o.accesorios.length) ? o.accesorios.join(', ') : '—';
   const terminosHTML = escapeHTML(TERMINOS_CONDICIONES).replace(/\n/g, '<br>');
@@ -444,7 +455,7 @@ function imprimirOrden(id) {
           <div class="print-field"><strong>Teléfono local:</strong> +54 9 351 2836584</div>
         </div>
         <div class="print-copy-right">
-          <img src="${qrSrc}" alt="QR de seguimiento"/>
+          ${qrHTML}
           <p>Escaneá para ver el estado de tu equipo</p>
         </div>
       </div>
