@@ -199,6 +199,7 @@ function renderTabla() {
         <div class="row-actions">
           <button class="btn-sm" onclick="editarOrden('${o.id}')" title="Editar">✏️</button>
           <button class="btn-sm" onclick="cambiarEstado('${o.id}')" title="Avanzar estado">🔄</button>
+          <button class="btn-sm" onclick="imprimirOrden('${o.id}')" title="Imprimir comprobante">🖨️</button>
           <button class="btn-sm danger" onclick="eliminarOrden('${o.id}')" title="Eliminar">🗑️</button>
         </div>
       </td>
@@ -232,6 +233,7 @@ function abrirDetalle(id) {
     ${o.comentarioTecnico ? `<div class="order-info-card full"><h4>Comentario del técnico (interno)</h4><p>${escapeHTML(o.comentarioTecnico)}</p></div>` : ''}
   `;
   document.getElementById('detailSaveBtn').onclick = () => { cerrarDetalle(); editarOrden(id); };
+  document.getElementById('detailPrintBtn').onclick = () => imprimirOrden(id);
   document.getElementById('detailOverlay').classList.add('active');
 }
 
@@ -400,7 +402,72 @@ function exportarCSV() {
   URL.revokeObjectURL(url);
 }
 
-// ── MARCAS Y MODELOS (gestor de referencia) ──
+// ── COMPROBANTE IMPRIMIBLE DE ORDEN ──
+const TERMINOS_CONDICIONES = `Garantía de reparación: 15 días. La empresa no se responsabiliza por pérdida de datos. Equipos mojados: SIN GARANTÍA.
+Plazo de retiro: 35 días. Pasado ese plazo, la empresa puede disponer del equipo.
+El cliente debe dejar los datos de desbloqueo. Sin ellos, se procede a reparar sin pruebas, sin derecho a reclamos.
+En caso de revisión en garantía, no debe haber señales de mal uso: golpes, humedad, rayaduras, etc.
+El equipo puede no quedar como de fábrica tras la reparación. Puede haber pérdida de calidad (ej. cámara frontal).
+Se intentará respetar el color original. Si no hay stock, se cambia sin previo aviso.
+Tras 25 días sin retiro, se aplicará un recargo del 10% por aumento de costos.
+El cliente firma y acepta estas condiciones en total conformidad.`;
+
+function imprimirOrden(id) {
+  const o = ordenes.find(x => x.id === id);
+  if (!o) return;
+
+  const numeroFormateado = formatNumber(o.numero);
+
+  // Link directo a la orden (para el QR): misma carpeta que admin.html, apuntando a index.html
+  const baseUrl = window.location.origin + window.location.pathname.replace(/admin\.html$/, '');
+  const urlSeguimiento = `${baseUrl}?orden=${padId(o.numero)}#seguimiento`;
+  const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=8&data=${encodeURIComponent(urlSeguimiento)}`;
+
+  const accesoriosTxt = (o.accesorios && o.accesorios.length) ? o.accesorios.join(', ') : '—';
+  const terminosHTML = escapeHTML(TERMINOS_CONDICIONES).replace(/\n/g, '<br>');
+
+  const unaCopia = `
+    <div class="print-copy">
+      <div class="print-copy-top">
+        <div class="print-copy-left">
+          <div class="print-title">Orden N°: ${numeroFormateado}</div>
+          <div class="print-field"><strong>Cliente:</strong> ${escapeHTML(o.nombre)}${o.dni ? ' — DNI ' + escapeHTML(o.dni) : ''}</div>
+          <div class="print-field"><strong>Equipo:</strong> ${escapeHTML(o.marca)} ${escapeHTML(o.modelo)}${o.color ? ' · ' + escapeHTML(o.color) : ''}</div>
+          <div class="print-field"><strong>Mojado:</strong> ${o.mojado ? 'SI' : 'NO'} — <strong>Golpeado:</strong> ${o.golpeado ? 'SI' : 'NO'}</div>
+          <div class="print-field"><strong>Accesorios:</strong> ${escapeHTML(accesoriosTxt)}</div>
+          <div class="print-field"><strong>Falla reportada:</strong> ${escapeHTML(o.trabajo || '—')}</div>
+          <div class="print-field"><strong>Observaciones:</strong> ${escapeHTML(o.notas || '')}</div>
+          <div class="print-field"><strong>Presupuesto:</strong> ${o.precio ? '$' + Number(o.precio).toLocaleString('es-AR') : '—'}</div>
+          <div class="print-field"><strong>Fecha ingreso:</strong> ${formatDate(o.fechaCreado)}</div>
+          <div class="print-field"><strong>Web consulta:</strong> ${baseUrl.replace(/^https?:\/\//, '')}</div>
+          <div class="print-field"><strong>Teléfono local:</strong> +54 9 351 2836584</div>
+        </div>
+        <div class="print-copy-right">
+          <img src="${qrSrc}" alt="QR de seguimiento"/>
+          <p>Escaneá para ver el estado de tu equipo</p>
+        </div>
+      </div>
+      <div class="print-terms">${terminosHTML}</div>
+      <div class="print-signature">
+        <div class="line"></div>
+        Firma conforme cliente
+      </div>
+    </div>
+  `;
+
+  // Dos copias en la misma hoja (cliente + local).
+  document.getElementById('printArea').innerHTML = unaCopia + unaCopia;
+
+  document.body.classList.add('printing-order');
+  window.print();
+}
+
+window.addEventListener('afterprint', () => {
+  document.body.classList.remove('printing-order');
+  document.getElementById('printArea').innerHTML = '';
+});
+
+
 function slugSimple(str) {
   return String(str)
     .toLowerCase()
@@ -807,7 +874,7 @@ actualizarReloj();
 Object.assign(window, {
   doLogin, doLogout, cambiarTab, setSortCol, renderTabla,
   abrirDetalle, cerrarDetalle, abrirModal, cerrarModal, editarOrden,
-  guardarOrden, eliminarOrden, cambiarEstado, exportarCSV,
+  guardarOrden, eliminarOrden, cambiarEstado, exportarCSV, imprimirOrden,
   guardarCatalogoItem, editarCatalogo, cancelarEdicionCatalogo,
   eliminarCatalogo, renderCatalogo, cargarCatalogoBase,
   agregarMarca, eliminarMarca, agregarModelo, eliminarModelo,

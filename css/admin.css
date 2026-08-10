@@ -747,9 +747,79 @@ body { min-height: 100vh; }
   .detail-overlay { display: none !important; }
   .stats-row { break-inside: avoid; }
   body { background: #fff !important; color: #000 !important; }
+  body::before { display: none !important; }
   .admin-table th, .admin-table td { color: #000 !important; border-color: #ccc !important; }
   .table-container { border: 1px solid #ccc !important; }
   .status-badge { border: 1px solid #ccc !important; }
+}
+
+/* ── COMPROBANTE DE ORDEN IMPRIMIBLE ── */
+#printArea { display: none; }
+
+@media print {
+  body.printing-order > *:not(#printArea) { display: none !important; }
+  body.printing-order #printArea {
+    display: block !important;
+    position: static;
+    background: #fff;
+    color: #000;
+  }
+  /* El "ruido" de fondo es un pseudo-elemento del <body>: no es hijo, así que
+     la regla de arriba no lo apaga. Sin esto, su filtro SVG rompe el render
+     de impresión de Chrome y la hoja sale en blanco. */
+  body.printing-order::before { display: none !important; }
+}
+
+.print-copy {
+  border: 1.5px solid #000;
+  border-radius: 6px;
+  padding: 1.2rem 1.5rem;
+  margin-bottom: 1.5rem;
+  page-break-inside: avoid;
+  font-family: Arial, Helvetica, sans-serif;
+  color: #000;
+}
+
+.print-copy-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.print-copy-left { flex: 1; min-width: 0; }
+
+.print-title { font-size: 1.3rem; font-weight: 700; margin-bottom: 0.6rem; }
+
+.print-field { font-size: 0.85rem; margin-bottom: 0.15rem; line-height: 1.4; }
+.print-field strong { font-weight: 700; }
+
+.print-copy-right {
+  width: 150px;
+  flex-shrink: 0;
+  text-align: center;
+}
+
+.print-copy-right img { width: 130px; height: 130px; }
+.print-copy-right p { font-size: 0.72rem; margin-top: 0.3rem; line-height: 1.3; }
+
+.print-terms {
+  font-size: 0.68rem;
+  line-height: 1.5;
+  margin-top: 0.8rem;
+  border-top: 1px solid #999;
+  padding-top: 0.6rem;
+}
+
+.print-signature {
+  margin-top: 2rem;
+  text-align: center;
+  font-size: 0.78rem;
+}
+
+.print-signature .line {
+  border-top: 1px solid #000;
+  width: 260px;
+  margin: 0 auto 0.4rem;
 }
 
 @media (max-width: 768px) {

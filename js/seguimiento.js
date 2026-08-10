@@ -1,19 +1,3 @@
-// ══════════════════════════════════════════════
-//  SEGUIMIENTO DE ÓRDENES (lado cliente — solo lectura)
-// ══════════════════════════════════════════════
-// Cada orden se guarda en Firestore con su número (ej: "0001") como ID
-// del documento, así el cliente puede consultarla con una lectura directa
-// (permitida por las reglas de seguridad) sin poder listar el resto de
-// las órdenes. Como paso extra de privacidad, antes de mostrar el detalle
-// le pedimos al cliente que confirme el DNI que dejó cargado en el local.
-//
-// Ojo: esta verificación es a nivel de interfaz (evita que alguien vea
-// el detalle de otro cliente por error o con el número al pasar). No es
-// una barrera a nivel de base de datos: alguien que abra las herramientas
-// de desarrollador del navegador podría ver igual la respuesta cruda del
-// servidor. Para un negocio de este tamaño alcanza y sobra, pero si en
-// algún momento querés blindarlo del todo, avisame y lo resolvemos
-// cambiando cómo se guarda el número de orden en la base.
 
 import { db } from './firebase-config.js';
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
@@ -205,3 +189,17 @@ function escapeHTML(str) {
 
 window.buscarOrden = buscarOrden;
 window.verificarDni = verificarDni;
+
+// Si la URL trae ?orden=0241 (por ejemplo, desde el QR del comprobante impreso),
+// completa el número solo y dispara la búsqueda, para que el cliente no tenga
+// que tipear nada — solo confirmar su DNI en el paso siguiente.
+window.addEventListener('DOMContentLoaded', () => {
+  const params = new URLSearchParams(window.location.search);
+  const ordenParam = params.get('orden');
+  if (ordenParam) {
+    const input = document.getElementById('trackInput');
+    input.value = ordenParam.toUpperCase();
+    document.getElementById('seguimiento')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    buscarOrden();
+  }
+});
