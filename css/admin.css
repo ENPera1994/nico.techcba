@@ -761,11 +761,17 @@ body { min-height: 100vh; }
   body.printing-order #printArea {
     display: flex !important;
     flex-direction: column;
+    align-items: stretch;
     justify-content: space-between;
     min-height: 96vh;
+    width: 100%;
     position: static;
     background: #fff;
     color: #000;
+  }
+  body.printing-order .print-copy {
+    width: 100%;
+    box-sizing: border-box;
   }
   /* El "ruido" de fondo es un pseudo-elemento del <body>: no es hijo, así que
      la regla de arriba no lo apaga. Sin esto, su filtro SVG rompe el render
@@ -784,12 +790,12 @@ body { min-height: 100vh; }
 }
 
 .print-copy-top {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
 }
 
-.print-copy-left { flex: 1; min-width: 0; }
+.print-copy-left { min-width: 0; }
 
 .print-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 0.35rem; }
 
