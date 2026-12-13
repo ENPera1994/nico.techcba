@@ -9,7 +9,7 @@ import {
   collection, doc, setDoc, deleteDoc, updateDoc, getDocs,
   query, orderBy, limit, onSnapshot, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
-import { TIPOS, calcularPrecio, margenLabel } from './precios.js';
+import { TIPOS, calcularPrecio, margenLabel, setConfigPrecios } from './precios.js';
 
 const ESTADOS = ['recibido', 'en-diagnostico', 'en-reparacion', 'reparado', 'entregado'];
 const RESULTADOS = ['pendiente', 'exito', 'sin-exito'];
@@ -26,6 +26,7 @@ let unsubOrdenes = null;
 let unsubCatalogo = null;
 let unsubMarcas = null;
 let unsubModelos = null;
+let unsubConfig = null;
 
 // ── AUTH ──
 function doLogin() {
@@ -65,6 +66,7 @@ onAuthStateChanged(auth, user => {
     if (unsubCatalogo) unsubCatalogo();
     if (unsubMarcas) unsubMarcas();
     if (unsubModelos) unsubModelos();
+    if (unsubConfig) unsubConfig();
   }
 });
 
@@ -88,6 +90,20 @@ function iniciarListeners() {
     marcas.sort((a, b) => a.nombre.localeCompare(b.nombre));
     renderMarcas();
   }, err => console.error('Error leyendo marcas:', err));
+
+  unsubConfig = onSnapshot(doc(db, 'config', 'precios'), snap => {
+    const c = snap.exists() ? snap.data() : null;
+    setConfigPrecios(c);
+    if (c) {
+      const set = (id, v) => { const el = document.getElementById(id); if (el && document.activeElement !== el) el.value = v ?? ''; };
+      set('cfgModulo', c.modulo);
+      set('cfgBateria', c.bateria);
+      set('cfgCargaUmbral', c.cargaUmbral);
+      set('cfgCargaFijo', c.cargaFijo);
+      set('cfgCargaMult', c.cargaMult);
+    }
+    renderCatalogo();
+  }, err => console.error('Error leyendo configuración de precios:', err));
 
   unsubModelos = onSnapshot(collection(db, 'modelos'), snap => {
     modelos = [];
@@ -443,7 +459,7 @@ function imprimirOrden(id) {
       <div class="print-copy-top">
         <div class="print-copy-left">
           <div class="print-title">Orden N°: ${numeroFormateado}</div>
-          <div class="print-field"><strong>Cliente:</strong> ${escapeHTML(o.nombre)}${o.dni ? ' — DNI ' + escapeHTML(o.dni) : ''}</div>
+          <div class="print-field"><strong>Cliente:</strong> ${escapeHTML(o.nombre)}</div>
           <div class="print-field"><strong>Equipo:</strong> ${escapeHTML(o.marca)} ${escapeHTML(o.modelo)}${o.color ? ' · ' + escapeHTML(o.color) : ''}</div>
           <div class="print-field"><strong>Mojado:</strong> ${o.mojado ? 'SI' : 'NO'} — <strong>Golpeado:</strong> ${o.golpeado ? 'SI' : 'NO'}</div>
           <div class="print-field"><strong>Accesorios:</strong> ${escapeHTML(accesoriosTxt)}</div>
@@ -620,6 +636,28 @@ function renderCatModelosCheckboxes() {
   `).join('');
 }
 
+async function guardarConfigPrecios() {
+  const n = id => parseFloat(document.getElementById(id).value);
+  const datos = {
+    modulo: n('cfgModulo'),
+    bateria: n('cfgBateria'),
+    cargaUmbral: n('cfgCargaUmbral'),
+    cargaFijo: n('cfgCargaFijo'),
+    cargaMult: n('cfgCargaMult'),
+  };
+  if (Object.values(datos).some(v => isNaN(v) || v <= 0)) {
+    alert('Completá los 5 valores con números mayores a cero.');
+    return;
+  }
+  try {
+    await setDoc(doc(db, 'config', 'precios'), datos);
+    alert('Valores de precio guardados.');
+  } catch (e) {
+    console.error(e);
+    alert('No se pudieron guardar los valores.');
+  }
+}
+
 function renderCatalogo() {
   const tbody = document.getElementById('catalogBody');
   const tabla = document.getElementById('catalogTable');
@@ -648,7 +686,7 @@ function renderCatalogo() {
         <td>${escapeHTML(i.modelo)}</td>
         <td>${t.icon} ${t.label}</td>
         <td class="col-costo">$ ${Number(i.costoBase || 0).toLocaleString('es-AR')}</td>
-        <td class="col-precio-cliente">$ ${precioCliente.toLocaleString('es-AR')} <span class="margen-badge">${margenLabel(i.tipo, i.costoBase)}</span></td>
+        <td class="col-precio-cliente">${precioCliente === null ? '—' : '$ ' + precioCliente.toLocaleString('es-AR')} <span class="margen-badge">${margenLabel(i.tipo, i.costoBase)}</span></td>
         <td>
           <div class="row-actions">
             <button class="btn-sm" onclick="editarCatalogo('${i.id}')" title="Editar">✏️</button>
@@ -897,6 +935,6 @@ Object.assign(window, {
   guardarOrden, eliminarOrden, cambiarEstado, exportarCSV, imprimirOrden,
   guardarCatalogoItem, editarCatalogo, cancelarEdicionCatalogo,
   eliminarCatalogo, renderCatalogo, cargarCatalogoBase,
-  agregarMarca, eliminarMarca, agregarModelo, eliminarModelo,
+  guardarConfigPrecios, agregarMarca, eliminarMarca, agregarModelo, eliminarModelo,
   renderModelosManage, onCatMarcaChange, importarMasivo
 });

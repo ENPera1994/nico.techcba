@@ -14,7 +14,7 @@
 
 import { db } from './firebase-config.js';
 import { collection, getDocs } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
-import { TIPOS, calcularPrecio } from './precios.js';
+import { TIPOS, calcularPrecio, cargarConfigPrecios, configLista } from './precios.js';
 
 let itemsData = [];
 
@@ -42,11 +42,13 @@ async function cargarCatalogo() {
     itemsData = [];
   }
 
+  await cargarConfigPrecios();
+
   loading.style.display = 'none';
   stepsBox.style.opacity = '1';
   stepsBox.style.pointerEvents = 'auto';
 
-  if (itemsData.length === 0) {
+  if (itemsData.length === 0 || !configLista()) {
     empty.textContent = '⚠️ Todavía no hay precios cargados. Escribinos por WhatsApp y te cotizamos al toque.';
     empty.style.display = 'block';
     selTipo.disabled = true;
@@ -127,6 +129,7 @@ function mostrarPrecio() {
 
   const t = TIPOS[tipo];
   const precioFinal = calcularPrecio(tipo, item.costoBase);
+  if (precioFinal === null) { nodata.style.display = 'block'; return; }
 
   document.getElementById('precioMostrado').textContent = `$ ${precioFinal.toLocaleString('es-AR')}`;
   document.getElementById('descripcionRep').textContent = `${t.icon} ${t.label} — ${marca} ${modelo}`;
